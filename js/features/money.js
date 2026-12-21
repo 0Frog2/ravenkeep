@@ -7,6 +7,7 @@ const BUCKET_COLORS = {needs: '#4f6bed', wants: '#e0913a', savings: '#2ba37a'};
 // One sheet for adding and editing income or expenses. Amount first, then a category tap.
 function quickAdd(preset = {}) {
   const editing = preset.id ? D.tx.find(x => x.id === preset.id) : null;
+  if (editing && editing.type === 'transfer') return transferDetail(editing);
   const x = editing ? {...editing} : {type: 'expense', date: today(), cat: lastCategory(), ...preset};
   const render_ = () => {
     const cats = x.type === 'expense'
@@ -20,12 +21,16 @@ function quickAdd(preset = {}) {
       <div class="limit-warn" hidden></div>
       ${field(t('money.note'), textInput('note', x.note || '', `placeholder="${esc(t('money.notePh'))}"`))}
       ${field(t('money.date'), `<input type="date" name="date" value="${x.date}">`)}
+      ${useAccounts() ? field(t('acc.account'), selectInput('account', D.accounts.map(a => [a.id, accIcon(a) + ' ' + a.name]), x.account || defaultAccount())) : ''}
+      ${receiptField(x)}
       <div class="btn-row">${editing ? `<button type="button" class="btn danger" data-del>${icon('trash', 18)} ${esc(t('common.delete'))}</button>` : ''}<button class="btn primary grow">${esc(t('common.save'))}</button></div>
     </form>`;
   };
   const el = openSheet(editing ? t('money.editEntry') : t('money.addEntry'), render_());
+  let saveReceipt = async () => {};
   const wire = () => {
     const form = el.querySelector('form');
+    saveReceipt = wireReceipt(form, x);
     form.querySelectorAll('[name=type]').forEach(r => r.onchange = () => { Object.assign(x, formData(form), {amount: parseAmount(form.amount.value) || 0}); el.querySelector('.sheet-body').innerHTML = render_(); wire(); });
     const warn = () => {
       const box = form.querySelector('.limit-warn'), f = formData(form), st = f.type === 'expense' && isPro() ? limitStatus(f.cat, parseAmount(f.amount) || 0) : null;
@@ -34,13 +39,15 @@ function quickAdd(preset = {}) {
     };
     form.oninput = warn;
     const del = form.querySelector('[data-del]');
-    if (del) del.onclick = async () => { if (await confirmSheet(t('money.deleteQ'))) { D.tx = D.tx.filter(y => y.id !== editing.id); el.close(); commit(); } };
+    if (del) del.onclick = async () => { if (await confirmSheet(t('money.deleteQ'))) { D.tx = D.tx.filter(y => y.id !== editing.id); setReceipt(editing.id, null); el.close(); commit(); } };
     form.onsubmit = e => {
       e.preventDefault();
       const f = formData(form), amount = r2(parseAmount(f.amount));
       if (!(amount > 0)) { form.amount.focus(); form.amount.classList.add('invalid'); return; }
-      const rec = {...(editing || {id: uid()}), type: f.type, amount, cat: f.cat, note: f.note.trim(), date: f.date || today()};
+      const rec = {...(editing || {id: uid()}), type: f.type, amount, cat: f.cat, note: f.note.trim(), date: f.date || today(), ...(f.account ? {account: f.account} : {})};
       if (editing) Object.assign(editing, rec); else D.tx.push(rec);
+      rememberCategory(rec);
+      saveReceipt(editing || rec);
       if (rec.type === 'expense') PREFS.lastCat = rec.cat, savePrefs();
       el.close(); commit();
       toast(editing ? t('common.saved') : t('money.addedToast', {amount: money(amount)}), editing ? null : {label: t('common.undo'), run: () => { D.tx = D.tx.filter(y => y.id !== rec.id); commit(); }});
@@ -53,8 +60,8 @@ const lastCategory = () => (catById(PREFS.lastCat) ? PREFS.lastCat : 'groceries'
 // ---------------------------------------------------------------- money screen
 function viewMoney() {
   const tab = UI.moneyTab || 'overview';
-  const tabs = [['overview', t('money.tab.overview')], ['activity', t('money.tab.activity')], ['bills', t('money.tab.bills')], ['savings', t('money.tab.savings')], ['reports', t('money.tab.reports')]];
-  const body = {overview: moneyOverview, activity: moneyActivity, bills: moneyBills, savings: moneySavings, reports: moneyReports}[tab]();
+  const tabs = [['overview', t('money.tab.overview')], ['activity', t('money.tab.activity')], ['bills', t('money.tab.bills')], ['savings', t('money.tab.savings')], ['debts', t('money.tab.debts')], ['accounts', t('money.tab.accounts')], ['reports', t('money.tab.reports')]];
+  const body = {overview: moneyOverview, activity: moneyActivity, bills: moneyBills, savings: moneySavings, debts: moneyDebts, accounts: moneyAccounts, reports: moneyReports}[tab]();
   return `<div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" class="${k === tab ? 'on' : ''}" onclick="UI.moneyTab='${k}';render()">${esc(l)}</button>`).join('')}</div>${body}`;
 }
 
@@ -83,7 +90,8 @@ function moneyOverview() {
   const p = periodAt(), st = periodStats(p);
   const recent = [...D.tx].sort(txSort).slice(0, 5);
   const limits = isPro() ? Object.keys(D.settings.limits).filter(k => +D.settings.limits[k] > 0) : [];
-  return `${safeCard()}${budgetCard(p, st)}
+  const accs = useAccounts() ? `<div class="card" onclick="UI.moneyTab='accounts';render()"><div class="card-head"><h3>${esc(t('acc.title'))}</h3><b>${esc(money(sum(D.accounts, accountBalance)))}</b></div><div class="acc-strip">${D.accounts.map(a => `<span>${accIcon(a)} ${esc(a.name)} <b>${esc(money(accountBalance(a), {compact: true}))}</b></span>`).join('')}</div></div>` : '';
+  return `${safeCard()}${budgetCard(p, st)}${accs}${noSpendCard()}
     ${limits.length ? `<div class="card"><div class="card-head"><h3>${esc(t('limits.title'))}</h3></div>${limits.map(id => { const s = limitStatus(id, 0, p), c = catById(id); return s && c ? `<div class="bucket"><div class="row"><span>${catIcon(c)} ${esc(catName(c))}</span><span class="grow"></span><span class="${s.left < 0 ? 'neg' : ''}">${esc(t('money.leftOf', {left: money(s.left), total: money(s.lim)}))}</span></div>${progressBar(s.ratio, s.ratio > 1 ? 'over' : '')}</div>` : ''; }).join('')}</div>` : ''}
     <div class="card"><div class="card-head"><h3>${esc(t('money.recent'))}</h3><button class="link" onclick="UI.moneyTab='activity';render()">${esc(t('common.seeAll'))}</button></div>
     ${recent.length ? `<ul class="list">${recent.map(txRow).join('')}</ul>` : empty(t('money.noTx'))}</div>`;
@@ -91,21 +99,23 @@ function moneyOverview() {
 
 const txSort = (a, b) => (a.date === b.date ? (a.id < b.id ? 1 : -1) : a.date < b.date ? 1 : -1);
 function txRow(x) {
+  if (x.type === 'transfer') return `<li class="item" onclick="quickAdd({id:'${x.id}'})"><span class="avatar">${icon('repeat', 18)}</span><span class="grow"><b>${esc(x.note || t('acc.transfer'))}</b><small class="muted">${esc(accName(x.from))} → ${esc(accName(x.to))} · ${esc(fmtDate(x.date))}</small></span><span class="amt">${esc(money(x.amount))}</span></li>`;
   const isIn = x.type === 'income', c = catById(x.cat);
   const name = isIn ? incomeCatName(x.cat) : catName(c);
   return `<li class="item" onclick="quickAdd({id:'${x.id}'})"><span class="avatar">${isIn ? incomeCatIcon(x.cat) : catIcon(c)}</span>
-    <span class="grow"><b>${esc(x.note || name)}</b><small class="muted">${esc(x.note ? name + ' · ' : '')}${esc(fmtDate(x.date))}</small></span>
+    <span class="grow"><b>${esc(x.note || name)}</b><small class="muted">${esc(x.note ? name + ' · ' : '')}${esc(fmtDate(x.date))}${useAccounts() ? ' · ' + esc(accName(x.account)) : ''}${x.receipt ? ' · 🧾' : ''}${x.ruleId ? ' · 🔁' : ''}</small></span>
     <span class="amt ${isIn ? 'pos' : ''}">${esc(money(isIn ? x.amount : -x.amount))}</span></li>`;
 }
 
 function moneyActivity() {
   const q = (UI.txQuery || '').toLowerCase(), month = UI.txMonth || today().slice(0, 7);
-  const list = D.tx.filter(x => x.date.startsWith(month) && (!q || (x.note || '').toLowerCase().includes(q) || (x.type === 'income' ? incomeCatName(x.cat) : catName(catById(x.cat))).toLowerCase().includes(q))).sort(txSort);
+  const list = D.tx.filter(x => x.date.startsWith(month) && (!q || (x.note || '').toLowerCase().includes(q) || (x.type === 'income' ? incomeCatName(x.cat) : x.type === 'transfer' ? t('acc.transfer') : catName(catById(x.cat))).toLowerCase().includes(q))).sort(txSort);
   const inSum = sum(list.filter(x => x.type === 'income'), x => x.amount), outSum = sum(list.filter(x => x.type === 'expense'), x => x.amount);
   const groups = {};
   for (const x of list) (groups[x.date] ||= []).push(x);
   const shift = n => { const d = pd(month + '-01'); d.setMonth(d.getMonth() + n); return iso(d).slice(0, 7); };
   return `<div class="month-nav"><button class="icon-btn" onclick="UI.txMonth='${shift(-1)}';render()" aria-label="${esc(t('common.previous'))}">${icon('back')}</button><b>${esc(fmtMonth(month))}</b><button class="icon-btn" onclick="UI.txMonth='${shift(1)}';render()" aria-label="${esc(t('common.next'))}">${icon('chevron')}</button></div>
+    <div class="btn-row wrap"><button class="btn small" onclick="importBankCSV()">${icon('upload', 16)} ${esc(t('bank.title'))} ${proBadge()}</button></div>
     <div class="search">${icon('search', 18)}<input type="search" placeholder="${esc(t('common.search'))}" value="${esc(UI.txQuery || '')}" oninput="UI.txQuery=this.value;rerenderKeepFocus(this)"></div>
     <div class="card stats"><div><small class="muted">${esc(t('money.in'))}</small><b class="pos">${esc(money(inSum))}</b></div><div><small class="muted">${esc(t('money.out'))}</small><b>${esc(money(outSum))}</b></div><div><small class="muted">${esc(t('money.net'))}</small><b class="${inSum - outSum < 0 ? 'neg' : 'pos'}">${esc(money(inSum - outSum))}</b></div></div>
     ${list.length ? Object.keys(groups).map(d => `<h4 class="group">${esc(fmtDateLong(d))}</h4><ul class="list card">${groups[d].map(txRow).join('')}</ul>`).join('') : empty(t('money.noTx'))}`;
@@ -119,7 +129,7 @@ function moneyBills() {
     ${due.length ? `<ul class="list">${due.map(o => `<li class="item"><span class="avatar">${catIcon(catById(o.bill.cat))}</span><span class="grow"><b>${esc(o.bill.name)}</b><small class="muted">${esc(fmtDateLong(o.date))} · ${esc(relDays(o.date))}</small></span><span class="amt">${esc(money(o.bill.amount))}</span>${o.paid ? `<span class="badge ok">${esc(t('bills.paid'))}</span>` : `<button class="btn small" onclick="payBillById('${o.bill.id}','${o.date}')">${esc(t('bills.markPaid'))}</button>`}</li>`).join('')}</ul>` : empty(t('bills.none'))}</div>
     <div class="card"><div class="card-head"><h3>${esc(t('bills.all'))}</h3><span class="muted small">${esc(t('bills.perMonth', {amount: money(monthlyBillsTotal())}))}</span></div>
     ${D.bills.length ? `<ul class="list">${D.bills.map(b => `<li class="item" onclick="editBill('${b.id}')"><span class="avatar">${catIcon(catById(b.cat))}</span><span class="grow"><b>${esc(b.name)}</b><small class="muted">${esc(freqLabel(b))}${b.active === false ? ' · ' + esc(t('bills.paused')) : ''}</small></span><span class="amt">${esc(money(b.amount))}</span></li>`).join('')}</ul>` : ''}
-    <button class="btn block" onclick="editBill()">${icon('plus', 18)} ${esc(t('bills.add'))}</button></div>`;
+    <button class="btn block" onclick="editBill()">${icon('plus', 18)} ${esc(t('bills.add'))}</button></div>${recurringCard()}`;
 }
 function payBillById(id, date) { const b = D.bills.find(x => x.id === id); if (b) payBill(occ(b, date)); }
 
@@ -209,4 +219,10 @@ function moneyReports() {
   return breakdown + `<div class="card"><div class="card-head"><h3>${esc(t('reports.spending6'))}</h3></div>${barChart(months.map(m => ({label: fmtMonthShort(m), value: mOut(m)})))}</div>
     <div class="card"><div class="card-head"><h3>${esc(t('reports.income6'))}</h3></div>${barChart(months.map(m => ({label: fmtMonthShort(m), value: mIn(m)})), {color: '#2ba37a'})}</div>
     <div class="card"><div class="card-head"><h3>${esc(t('reports.vsLast'))}</h3></div>${catRows.length ? `<ul class="list">${catRows.map(r => `<li class="item"><span class="avatar">${catIcon(r.c)}</span><span class="grow">${esc(catName(r.c))}<small class="muted">${esc(fmtMonthShort(prev))}: ${esc(money(r.before))}</small></span><span class="amt">${esc(money(r.now))}</span><span class="delta ${r.now > r.before ? 'neg' : 'pos'}">${r.before ? (r.now >= r.before ? '▲' : '▼') + ' ' + esc(pct(Math.abs(r.now - r.before) / r.before)) : ''}</span></li>`).join('')}</ul>` : empty(t('money.noTx'))}</div>`;
+}
+
+function transferDetail(x) {
+  const el = openSheet(t('acc.transfer'), `<p class="big">${esc(money(x.amount))}</p><p class="muted">${esc(accName(x.from))} → ${esc(accName(x.to))} · ${esc(fmtDateFull(x.date))}</p>${x.note ? `<p>${esc(x.note)}</p>` : ''}
+    <button class="btn danger block" data-del>${icon('trash', 18)} ${esc(t('common.delete'))}</button>`);
+  el.querySelector('[data-del]').onclick = async () => { if (await confirmSheet(t('money.deleteQ'))) { D.tx = D.tx.filter(y => y.id !== x.id); closeAllSheets(); commit(); } };
 }

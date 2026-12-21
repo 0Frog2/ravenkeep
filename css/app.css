@@ -266,3 +266,30 @@ textarea { resize: vertical; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 form .toggle-row, [data-show] > .toggle-row { padding: 6px 0 14px; min-height: 0; border: 0; }
 .card.set .toggle-row { padding: 12px 16px; border-bottom: 1px solid var(--line); }
+
+/* ---- habits */
+.habit-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.habit-chip { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); font-weight: 500; min-height: 40px; }
+.habit-chip.on { background: color-mix(in srgb, var(--pos) 16%, var(--card)); border-color: var(--pos); color: var(--pos); }
+.habit-chip small { color: var(--warn); font-weight: 600; }
+.habit .row { margin-bottom: 10px; cursor: pointer; }
+.habit .row small { display: block; }
+.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.week button { border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 0; }
+.week small { font-size: .7rem; color: var(--muted); }
+.week span { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--input); font-size: .85rem; font-weight: 600; }
+.week .on span { background: var(--pos); color: #fff; }
+.week .off span { opacity: .35; }
+.week .now span { box-shadow: 0 0 0 2px var(--accent); }
+
+/* ---- accounts, receipts, debts */
+.acc-strip { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .9rem; color: var(--muted); }
+.acc-strip b { color: var(--text); }
+.receipt-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.receipt-row img { width: 56px; height: 56px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); cursor: zoom-in; }
+.receipt-full { width: 100%; border-radius: 12px; }
+.card.inner { background: var(--input); box-shadow: none; border: 0; }
+.card.inner input[type=range] { width: 100%; padding: 0; min-height: 32px; background: none; border: 0; accent-color: var(--accent); }
+.bank-preview .list { max-height: 260px; overflow-y: auto; }
+.sheet.wide { max-width: 760px; }
+.pro-list .ic { flex: none; margin-top: 2px; }

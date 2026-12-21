@@ -52,8 +52,9 @@ function pickFile(accept) {
 // CSV parser that handles quotes, commas/semicolons/tabs and Windows line endings.
 function parseCSV(text) {
   text = text.replace(/^\uFEFF/, '');
-  const first = text.split(/\r?\n/)[0] || '';
-  const delim = [',', ';', '\t'].map(d => [d, first.split(d).length]).sort((a, b) => b[1] - a[1])[0][0];
+  // Pick the separator used most across the first lines (some files start with a title line).
+  const head = text.split(/\r?\n/).slice(0, 12).join('\n');
+  const delim = [',', ';', '\t'].map(d => [d, head.split(d).length]).sort((a, b) => b[1] - a[1])[0][0];
   const rows = []; let row = [], cell = '', q = false;
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
@@ -69,3 +70,20 @@ function parseCSV(text) {
 
 const csvCell = v => { const s = String(v ?? ''); return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 const toCSV = rows => rows.map(r => r.map(csvCell).join(',')).join('\r\n');
+
+// Dates in the formats apps and banks export. dayFirst decides "03/04/2026" (true = 3 April).
+const EN_MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+function parseAnyDate(s, dayFirst = true) {
+  s = String(s || '').trim();
+  let m = s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) return `${m[1]}-${pad(m[2])}-${pad(m[3])}`;
+  m = s.match(/(\d{1,2})\s+([A-Za-z]{3})[a-z]*\.?,?\s+(\d{4})/);
+  if (m && EN_MONTHS.includes(m[2].toLowerCase())) return `${m[3]}-${pad(EN_MONTHS.indexOf(m[2].toLowerCase()) + 1)}-${pad(m[1])}`;
+  m = s.match(/([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})/);
+  if (m && EN_MONTHS.includes(m[1].toLowerCase())) return `${m[3]}-${pad(EN_MONTHS.indexOf(m[1].toLowerCase()) + 1)}-${pad(m[2])}`;
+  m = s.match(/(\d{1,2})[./-](\d{1,2})[./-](\d{4})/);
+  if (m) { let [d, mo] = dayFirst ? [+m[1], +m[2]] : [+m[2], +m[1]]; if (mo > 12) [d, mo] = [mo, d]; return `${m[3]}-${pad(mo)}-${pad(d)}`; }
+  m = s.match(/(\d{1,2})[./-](\d{1,2})[./-](\d{2})\b/);
+  if (m) { let [d, mo] = dayFirst ? [+m[1], +m[2]] : [+m[2], +m[1]]; if (mo > 12) [d, mo] = [mo, d]; return `20${m[3]}-${pad(mo)}-${pad(d)}`; }
+  return null;
+}
