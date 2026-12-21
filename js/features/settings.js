@@ -1,7 +1,7 @@
 'use strict';
 // Settings screen and the forms it shares with first-launch setup.
 
-const MODULES = [['money', 'wallet'], ['calendar', 'calendar'], ['tasks', 'tasks'], ['people', 'people'], ['goals', 'target'], ['wishlist', 'gift'], ['fitness', 'dumbbell']];
+const MODULES = [['money', 'wallet'], ['calendar', 'calendar'], ['tasks', 'tasks'], ['habits', 'flame'], ['shopping', 'cart'], ['people', 'people'], ['goals', 'target'], ['wishlist', 'gift'], ['fitness', 'dumbbell']];
 const SCHEDULES = ['monthly', 'semimonthly', 'biweekly', 'weekly', 'irregular'];
 const SPLIT_PRESETS = [[50, 30, 20], [60, 20, 20], [70, 20, 10], [80, 10, 10]];
 const TEXT_SIZES = [[0.9, 'small'], [1, 'default'], [1.15, 'large'], [1.3, 'xlarge']];
@@ -84,6 +84,7 @@ function viewSettings() {
       <div class="field"><span class="label">${esc(t('set.accent'))} ${proBadge()}</span><div class="swatches">${ACCENTS.map(c => `<button class="swatch${((isPro() && PREFS.accent) || ACCENTS[0]) === c ? ' on' : ''}" style="background:${c}" onclick="requirePro('accent')&&setPref('accent','${c}')" aria-label="${c}"></button>`).join('')}</div></div></div>
     <h3 class="group">${esc(t('set.privacy'))}</h3><div class="card set">
       <label class="toggle-row"><span class="grow"><span class="label">${esc(t('lock.title'))}</span><small class="muted">${esc(t('lock.sub'))}</small></span><input type="checkbox" class="switch" ${PREFS.lock ? 'checked' : ''} onchange="this.checked?setupPin():removePin()"></label>
+      ${PREFS.lock && BIO_OK ? `<label class="toggle-row">${icon('fingerprint')}<span class="grow"><span class="label">${esc(t('bio.title'))}</span><small class="muted">${esc(t('bio.sub'))}</small></span><input type="checkbox" class="switch" ${PREFS.lock.cred ? 'checked' : ''} onchange="enableBio(this)"></label>` : ''}
       ${PREFS.lock ? field(t('lock.after'), selectInput('after', [[0, t('lock.immediately')], [1, t('lock.min', {n: 1})], [5, t('lock.min', {n: 5})], [15, t('lock.min', {n: 15})]], lockAfter).replace('<select', '<select onchange="PREFS.lock.after=+this.value;savePrefs()"')) : ''}
       <label class="toggle-row"><span class="grow"><span class="label">${esc(t('set.hideAmounts'))}</span><small class="muted">${esc(t('set.hideAmountsSub'))}</small></span><input type="checkbox" class="switch" ${PREFS.hideAmounts ? 'checked' : ''} onchange="setPref('hideAmounts',this.checked)"></label></div>
     <h3 class="group">${esc(t('set.reminders'))}</h3><div class="card set">
