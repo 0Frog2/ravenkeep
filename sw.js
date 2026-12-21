@@ -7,7 +7,7 @@ const FILES = [
   'js/lang/it.js', 'js/lang/ru.js', 'js/lang/ja.js', 'js/lang/zh.js', 'js/lang/ko.js',
   'js/features/pro.js', 'js/features/budget.js', 'js/features/money.js', 'js/features/accounts.js',
   'js/features/recurring.js', 'js/features/debts.js', 'js/features/nospend.js', 'js/features/receipts.js',
-  'js/features/bankimport.js', 'js/features/planner.js',
+  'js/features/bankimport.js', 'js/features/planner.js', 'js/features/habits.js', 'js/features/shopping.js',
   'js/features/calendar.js', 'js/features/fitness.js', 'js/features/lock.js', 'js/features/backup.js',
   'js/features/settings.js', 'js/features/onboarding.js', 'js/app.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',

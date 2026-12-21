@@ -16,6 +16,9 @@
     {"src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
   ],
   "shortcuts": [
-    {"name": "Add expense", "short_name": "Add", "url": "./?action=add", "icons": [{"src": "icons/icon-192.png", "sizes": "192x192"}]}
+    {"name": "Add expense", "short_name": "Add", "url": "./?action=add", "icons": [{"src": "icons/icon-192.png", "sizes": "192x192"}]},
+    {"name": "New task", "short_name": "Task", "url": "./?action=task", "icons": [{"src": "icons/icon-192.png", "sizes": "192x192"}]},
+    {"name": "Shopping list", "short_name": "Shopping", "url": "./?action=shopping", "icons": [{"src": "icons/icon-192.png", "sizes": "192x192"}]},
+    {"name": "Habits", "short_name": "Habits", "url": "./?action=habits", "icons": [{"src": "icons/icon-192.png", "sizes": "192x192"}]}
   ]
 }

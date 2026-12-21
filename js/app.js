@@ -12,6 +12,8 @@ const VIEWS = {
   more: {title: () => t('nav.more'), render: viewMore, icon: 'more'},
   people: {title: () => t('mod.people'), render: viewPeople, module: 'people', parent: 'more'},
   goals: {title: () => t('mod.goals'), render: viewGoals, module: 'goals', parent: 'more'},
+  habits: {title: () => t('mod.habits'), render: viewHabits, module: 'habits', parent: 'more'},
+  shopping: {title: () => t('mod.shopping'), render: viewShopping, module: 'shopping', parent: 'more'},
   wishlist: {title: () => t('mod.wishlist'), render: viewWishlist, module: 'wishlist', parent: 'more'},
   fitness: {title: () => t('mod.fitness'), render: viewFitness, module: 'fitness', parent: 'more'},
   settings: {title: () => t('nav.settings'), render: viewSettings, parent: 'more'},
@@ -50,6 +52,7 @@ function viewToday() {
   const tdy = today(), days = D.settings.remindDays || 3, cards = [];
   if (backupDue()) cards.push(`<div class="card notice"><span class="grow">${esc(t('backup.reminder'))}</span><button class="btn small primary" onclick="backupNow()">${esc(t('backup.now'))}</button></div>`);
   if (on('money')) cards.push(safeCard() || '', budgetCard());
+  if (on('habits')) cards.push(habitsTodayCard());
   // Coming up: bills, birthdays, tasks
   const upcoming = [];
   if (on('money')) for (const o of billsDue(tdy, addDays(tdy, days))) if (!o.paid) upcoming.push({date: o.date, icon: catIcon(catById(o.bill.cat)), text: o.bill.name, sub: money(o.bill.amount), action: `<button class="btn small" onclick="payBillById('${o.bill.id}','${o.date}')">${esc(t('bills.markPaid'))}</button>`});
@@ -67,7 +70,7 @@ function viewToday() {
 }
 
 function viewMore() {
-  const items = [['people', 'people'], ['goals', 'target'], ['wishlist', 'gift'], ['fitness', 'dumbbell']].filter(([k]) => on(k));
+  const items = [['habits', 'flame'], ['shopping', 'cart'], ['people', 'people'], ['goals', 'target'], ['wishlist', 'gift'], ['fitness', 'dumbbell']].filter(([k]) => on(k));
   return `<div class="card set">${items.map(([k, ic]) => `<button class="set-row" onclick="go('${k}')">${icon(ic)}<span class="grow"><span class="label">${esc(t('mod.' + k))}</span><small class="muted">${esc(t('mod.' + k + '.d'))}</small></span>${k === 'fitness' ? proBadge() : ''}${icon('chevron', 18)}</button>`).join('')}
     <button class="set-row" onclick="go('settings')">${icon('settings')}<span class="grow"><span class="label">${esc(t('nav.settings'))}</span></span>${icon('chevron', 18)}</button></div>
     ${isPro() ? '' : `<div class="card promo" onclick="showProSheet()"><span>${icon('star')}</span><div class="grow"><b>Ravenkeep Pro</b><small>${esc(t('pro.short'))}</small></div>${icon('chevron', 18)}</div>`}`;
@@ -111,6 +114,8 @@ async function start() {
   if (D.settings.onboarded) {
     if (action === 'add') whenUnlocked(() => quickAdd());
     if (action === 'task' && on('tasks')) whenUnlocked(() => editTask());
+    if (action === 'shopping' && on('shopping')) go('shopping');
+    if (action === 'habits' && on('habits')) go('habits');
   }
   if (action) history.replaceState(null, '', location.pathname);
   checkReminders();
