@@ -3,7 +3,8 @@ const VERSION = 'rk-0.1.0';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/core/utils.js', 'js/core/i18n.js', 'js/core/store.js', 'js/core/ui.js',
-  'js/lang/en.js',
+  'js/lang/en.js', 'js/lang/bg.js', 'js/lang/es.js', 'js/lang/pt.js', 'js/lang/fr.js', 'js/lang/de.js',
+  'js/lang/it.js', 'js/lang/ru.js', 'js/lang/ja.js', 'js/lang/zh.js', 'js/lang/ko.js',
   'js/features/pro.js', 'js/features/budget.js', 'js/features/money.js', 'js/features/planner.js',
   'js/features/calendar.js', 'js/features/fitness.js', 'js/features/lock.js', 'js/features/backup.js',
   'js/features/settings.js', 'js/features/onboarding.js', 'js/app.js',
