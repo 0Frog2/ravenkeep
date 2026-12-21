@@ -7,21 +7,6 @@ const unitW = () => D.settings.fitUnit || 'kg';
 const showW = kg => num(unitW() === 'lb' ? kg / LB : kg, 1) + ' ' + unitW();
 const toKg = (v, unit) => (/lb/i.test(unit || '') ? v * LB : v);
 
-// ---- dates in the formats workout apps export
-const EN_MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
-function parseAnyDate(s) {
-  s = String(s || '').trim();
-  let m = s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
-  if (m) return `${m[1]}-${pad(m[2])}-${pad(m[3])}`;
-  m = s.match(/(\d{1,2})\s+([A-Za-z]{3})[a-z]*\.?,?\s+(\d{4})/);
-  if (m && EN_MONTHS.includes(m[2].toLowerCase())) return `${m[3]}-${pad(EN_MONTHS.indexOf(m[2].toLowerCase()) + 1)}-${pad(m[1])}`;
-  m = s.match(/([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})/);
-  if (m && EN_MONTHS.includes(m[1].toLowerCase())) return `${m[3]}-${pad(EN_MONTHS.indexOf(m[1].toLowerCase()) + 1)}-${pad(m[2])}`;
-  m = s.match(/(\d{1,2})[./](\d{1,2})[./](\d{4})/);
-  if (m) { let [d, mo] = [+m[1], +m[2]]; if (mo > 12) [d, mo] = [mo, d]; return `${m[3]}-${pad(mo)}-${pad(d)}`; }
-  return null;
-}
-
 // ---- CSV import: find the columns by name
 const COLS = {
   date: ['start_time', 'date', 'workout date', 'datetime', 'start time', 'time'],

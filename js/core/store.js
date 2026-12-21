@@ -2,7 +2,7 @@
 // Everything is stored on the phone in IndexedDB. Nothing is sent anywhere.
 
 const DATA_VERSION = 1;
-const COLLECTIONS = ['tx', 'bills', 'savings', 'goals', 'tasks', 'people', 'wishlist', 'workouts', 'body'];
+const COLLECTIONS = ['tx', 'bills', 'savings', 'goals', 'tasks', 'people', 'wishlist', 'workouts', 'body', 'accounts', 'recurring', 'debts', 'shopping', 'habits'];
 
 // Default categories. Built-in ones keep an id and get their name from the translation files;
 // categories the user creates have a "name" instead.
@@ -10,6 +10,7 @@ const DEFAULT_CATEGORIES = [
   ['housing', 'needs', '🏠'], ['bills', 'needs', '💡'], ['groceries', 'needs', '🛒'], ['transport', 'needs', '🚌'],
   ['health', 'needs', '💊'], ['subscriptions', 'needs', '🔁'], ['eatingOut', 'wants', '🍽️'], ['fun', 'wants', '🎉'],
   ['shopping', 'wants', '🛍️'], ['gifts', 'wants', '🎁'], ['travel', 'wants', '✈️'], ['other', 'wants', '📦'],
+  ['debt', 'needs', '💳'],
 ];
 const INCOME_CATEGORIES = [['salary', '💼'], ['bonus', '⭐'], ['sideJob', '🧰'], ['refund', '↩️'], ['giftIn', '🎁'], ['otherIn', '💰']];
 
@@ -38,13 +39,16 @@ function defaultData() {
       currency: null,
       pay: {schedule: 'monthly', day: 1, lastWorkday: false, day2: 15, weekday: 4, anchor: today(), amount: 0},
       split: {needs: 50, wants: 30, savings: 20},
-      modules: {money: true, calendar: true, tasks: true, people: true, goals: true, wishlist: true, fitness: false},
+      modules: {money: true, calendar: true, tasks: true, people: true, goals: true, habits: true, shopping: true, wishlist: true, fitness: false},
       categories: DEFAULT_CATEGORIES.map(([id, bucket, icon]) => ({id, bucket, icon})),
       limits: {},
       remindDays: 3,
+      noSpendGoal: 0,
+      catRules: {},
       backupAt: null,
     },
     tx: [], bills: [], savings: [], goals: [], tasks: [], people: [], wishlist: [], workouts: [], body: [],
+    accounts: [], recurring: [], debts: [], shopping: [], habits: [],
   };
 }
 
@@ -57,6 +61,9 @@ function migrate(d) {
   d.settings.split = {...def.settings.split, ...d.settings.split};
   d.settings.modules = {...def.settings.modules, ...d.settings.modules};
   if (!Array.isArray(d.settings.categories) || !d.settings.categories.length) d.settings.categories = def.settings.categories;
+  // v1.1: debt payments category
+  if (!d.settings.categories.some(c => c.id === 'debt')) d.settings.categories.push({id: 'debt', bucket: 'needs', icon: '💳'});
+  d.settings.catRules ||= {};
   d.version = DATA_VERSION;
   return d;
 }

@@ -1,10 +1,10 @@
 'use strict';
 // Backup and restore to a file the user keeps (Google Drive, email, USB…), and CSV export.
 
-function backupNow() {
+async function backupNow() {
   D.settings.backupAt = today();
   saveData();
-  download(`ravenkeep-backup-${today()}.json`, JSON.stringify({app: 'ravenkeep', exported: new Date().toISOString(), data: D}, null, 1));
+  download(`ravenkeep-backup-${today()}.json`, JSON.stringify({app: 'ravenkeep', exported: new Date().toISOString(), data: D, receipts: await allReceipts()}));
   toast(t('backup.saved'));
   render();
 }
@@ -20,14 +20,16 @@ async function restoreBackup() {
   if (!await confirmSheet(t('backup.replaceQ', {date: (parsed.exported || '').slice(0, 10), counts}), {ok: t('backup.restore'), danger: true})) return;
   D = migrate(data);
   await kv.set('data', D);
+  for (const [id, img] of Object.entries(parsed.receipts || {})) await setReceipt(id, img);
   applySettings(); closeAllSheets(); render(); toast(t('backup.restored'));
 }
 
 function exportTransactionsCSV() {
   if (!requirePro('csvExport')) return;
-  const rows = [['date', 'type', 'amount', 'currency', 'category', 'bucket', 'note']];
+  const rows = [['date', 'type', 'amount', 'currency', 'category', 'bucket', 'account', 'note']];
   for (const x of [...D.tx].sort((a, b) => (a.date < b.date ? -1 : 1))) {
-    rows.push([x.date, x.type, x.amount, CURRENCY, x.type === 'income' ? incomeCatName(x.cat) : catName(catById(x.cat)), x.type === 'income' ? '' : t('bucket.' + bucketOf(x)), x.note || '']);
+    if (x.type === 'transfer') { rows.push([x.date, 'transfer', x.amount, CURRENCY, '', '', accName(x.from) + ' → ' + accName(x.to), x.note || '']); continue; }
+    rows.push([x.date, x.type, x.amount, CURRENCY, x.type === 'income' ? incomeCatName(x.cat) : catName(catById(x.cat)), x.type === 'income' ? '' : t('bucket.' + bucketOf(x)), D.accounts.length ? accName(x.account) : '', x.note || '']);
   }
   download(`ravenkeep-transactions-${today()}.csv`, '\uFEFF' + toCSV(rows), 'text/csv');
 }

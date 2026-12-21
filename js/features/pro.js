@@ -2,8 +2,8 @@
 // Free vs Pro. One place decides what is Pro, so the split is easy to change.
 // Billing is not connected yet: in test builds Pro can be switched on in Settings → Ravenkeep Pro.
 
-const FREE_LIMITS = {savings: 1, goals: 2};
-const PRO_FEATURES = ['reports', 'limits', 'fitness', 'unlimitedSavings', 'unlimitedGoals', 'csvExport', 'accent', 'wishlistPlan'];
+const FREE_LIMITS = {savings: 1, goals: 2, habits: 3, debts: 1};
+const PRO_FEATURES = ['reports', 'limits', 'accounts', 'bankImport', 'receipts', 'debtPlanner', 'fitness', 'unlimited', 'csvExport', 'wishlistPlan', 'accent'];
 
 const isPro = () => !!PREFS.pro;
 
@@ -15,7 +15,7 @@ function requirePro(feature) {
 }
 function canAdd(kind) {
   if (isPro() || D[kind].length < FREE_LIMITS[kind]) return true;
-  showProSheet(kind === 'savings' ? 'unlimitedSavings' : 'unlimitedGoals');
+  showProSheet('unlimited');
   return false;
 }
 

@@ -1,7 +1,7 @@
 'use strict';
 // App shell: navigation, the Today screen, reminders and start-up.
 
-const APP_VERSION = '0.1.0';
+const APP_VERSION = '0.2.0';
 const UI = {view: 'today'};
 
 const VIEWS = {
@@ -95,6 +95,7 @@ async function checkReminders() {
 async function start() {
   await loadAll();
   applySettings();
+  postRecurring();
   document.body.innerHTML = `<header class="topbar"><button id="back" class="icon-btn" hidden aria-label="${esc(t('common.back'))}">${icon('back')}</button><h1 id="title"></h1><button id="hideBtn" class="icon-btn"></button><button id="setBtn" class="icon-btn" aria-label="${esc(t('nav.settings'))}">${icon('settings')}</button></header>
     <main id="main"></main><button id="fab" class="fab">${icon('plus', 28)}</button><nav id="nav" class="bottom-nav"></nav>`;
   $('#back').onclick = () => go(VIEWS[UI.view].parent || 'today');
@@ -106,7 +107,11 @@ async function start() {
   render();
   // Android home-screen shortcut: ?action=add opens quick add straight away
   const action = new URLSearchParams(location.search).get('action');
-  if (action === 'add' && D.settings.onboarded) { const go_ = () => (LOCKED ? setTimeout(go_, 400) : quickAdd()); go_(); }
+  const whenUnlocked = fn => { const run = () => (LOCKED ? setTimeout(run, 400) : fn()); run(); };
+  if (D.settings.onboarded) {
+    if (action === 'add') whenUnlocked(() => quickAdd());
+    if (action === 'task' && on('tasks')) whenUnlocked(() => editTask());
+  }
   if (action) history.replaceState(null, '', location.pathname);
   checkReminders();
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').then(watchUpdates).catch(() => {});
@@ -119,7 +124,7 @@ function watchUpdates(reg) {
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded) { reloaded = true; location.reload(); } });
 }
 // The date changes while the app stays open: refresh once a minute.
-setInterval(() => { if (UI.lastDay !== today()) { UI.lastDay = today(); render(); } }, 60e3);
+setInterval(() => { if (UI.lastDay !== today()) { UI.lastDay = today(); postRecurring(); render(); } }, 60e3);
 UI.lastDay = today();
 
 start();
