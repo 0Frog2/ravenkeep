@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b74f2"/><stop offset="1" stop-color="#3346c4"/></linearGradient></defs>
+  <rect width="512" height="512" rx="112" fill="url(#g)"/>
+  <!-- raven perched: head, beak, body, wing, tail, feet -->
+  <g fill="#fff">
+    <circle cx="300" cy="170" r="58"/>
+    <path d="M350 150 L430 182 L352 198 Z"/>
+    <path d="M250 190 C190 210 150 270 160 340 C166 384 200 410 240 412 L300 412 C340 410 360 380 356 340 C350 280 340 230 330 205 Z"/>
+    <path d="M172 330 L92 420 L150 412 L200 372 Z"/>
+    <rect x="240" y="404" width="10" height="34" rx="5"/><rect x="280" y="404" width="10" height="34" rx="5"/>
+    <rect x="200" y="434" width="140" height="12" rx="6"/>
+  </g>
+  <circle cx="314" cy="160" r="11" fill="#3346c4"/>
+  <path d="M206 262 C240 300 262 340 268 388" fill="none" stroke="#3346c4" stroke-width="12" stroke-linecap="round" opacity=".55"/>
+</svg>
