@@ -1,5 +1,5 @@
 // Offline support: the app shell is cached, so Ravenkeep opens without internet.
-const VERSION = 'rk-0.2.0';
+const VERSION = 'rk-0.2.1';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/core/utils.js', 'js/core/i18n.js', 'js/core/store.js', 'js/core/ui.js',
@@ -10,7 +10,7 @@ const FILES = [
   'js/features/bankimport.js', 'js/features/planner.js', 'js/features/habits.js', 'js/features/shopping.js',
   'js/features/calendar.js', 'js/features/fitness.js', 'js/features/lock.js', 'js/features/backup.js',
   'js/features/settings.js', 'js/features/onboarding.js', 'js/app.js',
-  'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
+  'icons/icon.svg', 'icons/favicon-32.png', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES))));

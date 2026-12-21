@@ -5,7 +5,15 @@ const MODULES = [['money', 'wallet'], ['calendar', 'calendar'], ['tasks', 'tasks
 const SCHEDULES = ['monthly', 'semimonthly', 'biweekly', 'weekly', 'irregular'];
 const SPLIT_PRESETS = [[50, 30, 20], [60, 20, 20], [70, 20, 10], [80, 10, 10]];
 const TEXT_SIZES = [[0.9, 'small'], [1, 'default'], [1.15, 'large'], [1.3, 'xlarge']];
-const ACCENTS = ['#4f6bed', '#2ba37a', '#c2558f', '#e0913a', '#7a5cd6', '#2a9bbf', '#d24f4f', '#5f6b7a'];
+const ACCENTS = ['#8c6820', '#4f6bed', '#2ba37a', '#c2558f', '#e0913a', '#7a5cd6', '#2a9bbf', '#d24f4f', '#5f6b7a'];
+
+// Picks black or white text for the best contrast on a colour.
+function textOn(hex) {
+  const lin = c => (c /= 255) <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
+  const [r, g, b] = [1, 3, 5].map(i => lin(parseInt(hex.slice(i, i + 2), 16)));
+  const L = .2126 * r + .7152 * g + .0722 * b;
+  return (L + .05) / .05 > 1.05 / (L + .05) ? '#17140f' : '#fff';
+}
 
 // Applies language, currency and appearance from the saved settings.
 function applySettings() {
@@ -15,7 +23,10 @@ function applySettings() {
   const dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   document.documentElement.style.setProperty('--scale', PREFS.textSize || 1);
-  document.documentElement.style.setProperty('--accent', (isPro() && PREFS.accent) || ACCENTS[0]);
+  let accent = (isPro() && PREFS.accent) || ACCENTS[0];
+  if (dark && accent === ACCENTS[0]) accent = '#c9a24a'; // brand gold, brighter for dark backgrounds
+  document.documentElement.style.setProperty('--accent', accent);
+  document.documentElement.style.setProperty('--on-accent', textOn(accent));
   $('meta[name=theme-color]').content = dark ? '#121418' : '#f6f7f9';
   HIDE_AMOUNTS = !!PREFS.hideAmounts;
 }
