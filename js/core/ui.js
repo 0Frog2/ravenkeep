@@ -31,6 +31,10 @@ const ICON_PATHS = {
   repeat: 'M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3',
   eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
   eyeOff: 'M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3 3.8M6.6 6.6C3.7 8.4 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2',
+  fingerprint: 'M12 11v3a8 8 0 0 1-1.5 4.7M8.5 10.5A3.5 3.5 0 0 1 15.5 11v1.5M5.5 15c.6-1.2 1-2.6 1-4a5.5 5.5 0 0 1 9-4.2M18.2 9.5c.2.5.3 1 .3 1.5v1.5a12 12 0 0 1-.6 3.8M9 19.5c1.2-1.6 2-3.5 2-5.5M14.5 17.5c.3-.9.5-1.9.6-3',
+  cart: 'M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H6.2M9 20h.01M17 20h.01',
+  flame: 'M12 22c4 0 7-3 7-7 0-5-5-7-5-12-3 2-6 6-6 9-1-1-2-2-2-3-1 2-1 3-1 6 0 4 3 7 7 7z',
+  bank: 'M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18',
   piggy: 'M19 10c0-3.3-3.1-6-7-6S5 6.7 5 10c0 1.9 1 3.6 2.6 4.7V18h3v-2h3v2h3v-3.3c.8-.5 1.4-1.1 1.9-1.7H21v-3zM2 9c0 1.5 1 2 3 2M15 9h.01',
 };
 const icon = (name, size = 22) => `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON_PATHS[name] || ''}"/></svg>`;
